@@ -1,0 +1,15 @@
+.dart_tool/
+.packages
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.idea/
+.vscode/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+functions/node_modules/
+.firebase/
+firebase-debug.log
