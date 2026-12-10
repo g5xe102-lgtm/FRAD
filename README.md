@@ -1,29 +1,49 @@
 # FRAD
 
-تطبيق Android عربي RTL لجمع النقاط واستبدالها برصيد الهاتف.
+تطبيق Android عربي بالكامل (RTL) لجمع النقاط واستبدالها برصيد الهاتف.
 
 ## التقنيات
-Flutter + Firebase Authentication + Cloud Firestore + Cloud Functions.
+- Flutter / Dart
+- Firebase Authentication (Email & Password)
+- Cloud Firestore
+- Cloud Functions for Firebase (Node.js 20)
 
-## الميزات
-- تسجيل وإنشاء حساب بالبريد وكلمة المرور.
-- لوحة رصيد وسجل طلبات.
-- مكافأة يومية 300 نقطة من الخادم.
+## الميزات الحالية
+- إنشاء حساب وتسجيل الدخول بالبريد وكلمة المرور.
+- عرض رصيد النقاط مباشرة من Firestore.
+- مكافأة يومية مقدارها 300 نقطة، ويُحسب اليوم حسب توقيت العراق (Asia/Baghdad).
 - استبدال 10,000 نقطة ببطاقة 5$ أو 20,000 نقطة ببطاقة 10$.
-- الطلب يراجع يدوياً وتحدد شركة التعبئة عند المراجعة: زين العراق أو آسياسيل أو كورك.
-- خصم النقاط وإرجاعها عند رفض الطلب يتمان خادمياً.
-- قواعد Firestore تمنع تعديل الأرصدة والطلبات من الهاتف.
+- إدخال رقم الهاتف وإرسال طلب استبدال للمراجعة.
+- حالات الطلب: pending / approved / fulfilled / rejected.
+- عند رفض الطلب، تُعاد النقاط خادمياً.
+- قواعد Firestore تمنع تعديل الأرصدة والطلبات من تطبيق الهاتف.
+- فهرس Firestore لسجل الطلبات.
 
-## الإعداد
-1. أنشئ مشروع Firebase وأضف تطبيق Android بمعرّف الحزمة com.frad.frad.
-2. فعّل Email/Password وأنشئ Firestore.
-3. ثبّت FlutterFire CLI وشغّل flutterfire configure لاستبدال lib/firebase_options.dart.
-4. شغّل flutter pub get.
-5. انشر: firebase deploy --only firestore:rules,functions
-6. شغّل: flutter run
-7. للبناء: flutter build apk --release
+## إعداد Firebase (مطلوب قبل تشغيل التطبيق)
+1. أنشئ مشروعاً في Firebase Console.
+2. أضف تطبيق Android بمعرّف الحزمة `com.frad.frad`.
+3. فعّل Authentication ثم Email/Password.
+4. أنشئ قاعدة Cloud Firestore.
+5. ثبّت Flutter وFlutterFire CLI، ثم نفّذ `flutterfire configure` واختر مشروعك ومنصة Android.
+6. تأكد أن الملف الناتج هو `lib/firebase_options.dart` ولا تستبدله بالملف الوهمي الموجود في المستودع.
+7. من مجلد المشروع نفّذ `flutter pub get`.
+8. ثبّت Firebase CLI وسجّل الدخول، ثم نفّذ `firebase deploy --only firestore,functions`.
+9. شغّل التطبيق باستخدام `flutter run`.
 
-## APK عبر GitHub Actions
-سير العمل android-apk.yml يحتاج secret باسم FIREBASE_OPTIONS_DART_B64. أنشئ الملف بواسطة flutterfire configure، ثم حوّله إلى Base64 وأضفه في إعدادات Secrets للمستودع. بعدها شغّل workflow من تبويب Actions.
+## بناء APK عبر GitHub Actions
+1. أنشئ `lib/firebase_options.dart` الحقيقي عبر `flutterfire configure`.
+2. حوّل محتوى الملف إلى Base64:
+   - Linux/macOS: `base64 -w 0 lib/firebase_options.dart` (على macOS استخدم `base64 < lib/firebase_options.dart | tr -d '\\n'`).
+3. في GitHub افتح Settings → Secrets and variables → Actions → New repository secret.
+4. أنشئ secret باسم `FIREBASE_OPTIONS_DART_B64` وضع قيمة Base64.
+5. افتح تبويب Actions وشغّل workflow باسم **Android APK**.
+6. بعد نجاح البناء، افتح نتيجة التشغيل ونزّل artifact باسم `FRAD-release-apk`.
 
-مهم: لم يتم إنشاء APK جاهز في هذه الدفعة؛ يلزم إعداد مشروع Firebase الحقيقي وبيئة بناء Android. نقاط الإعلانات والألعاب غير مفعلة حتى ربط مزود موثوق والتحقق من المكافآت خادمياً. لا تضع service-account أو مفاتيح خاصة في التطبيق أو المستودع.
+الـ workflow ينشئ ملفات منصة Android عند البناء ثم ينتج APK إصدار Release.
+
+## ملاحظات مهمة
+- لا يمكن بناء نسخة تشغيلية مرتبطة بمشروع Firebase قبل إضافة إعداد Firebase الحقيقي إلى Secret المذكور أعلاه.
+- لا ترفع مفاتيح service account أو كلمات المرور أو ملفات الأسرار إلى GitHub.
+- نقاط الإعلانات والألعاب غير مفعلة حالياً؛ لا تُمنح نقاط عليها قبل ربط مزود موثوق والتحقق من المكافآت خادمياً.
+- اعتماد الطلبات إدارياً يتطلب حساباً موثوقاً يحمل Firebase custom claim باسم `admin: true`. لا تمنح هذه الصلاحية من تطبيق الهاتف.
+- تحديد شركة التعبئة وتسليم الرصيد يتمان يدوياً خارج التطبيق حالياً.
