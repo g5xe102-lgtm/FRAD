@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['lib/**', 'android/**', 'pubspec.yaml', '.github/workflows/android-apk.yml']
+    paths: ['lib/**', 'android/**', 'tool/**', 'pubspec.yaml', '.github/workflows/android-apk.yml']
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,6 +14,10 @@ jobs:
           channel: stable
       - name: Generate Android platform files
         run: flutter create . --platforms=android --org com.frad --project-name frad
+      - name: Generate FRAD launcher icon
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 tool/generate_launcher_icon.py
       - name: Configure Google Services Gradle plugin
         run: |
           python3 - <<'PY'
