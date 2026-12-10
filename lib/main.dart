@@ -53,16 +53,69 @@ class _LoginPageState extends State<LoginPage> {
   final password = TextEditingController();
   bool register = false, busy = false;
   String? error;
+  String authError(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'configuration-not-found':
+      case 'internal-error':
+        return 'إعداد تسجيل الدخول في Firebase غير مكتمل. تأكد من تفعيل Email/Password في Authentication بمشروع frad-507df. (' + e.code + ')';
+      case 'operation-not-allowed':
+        return 'تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في Firebase. (' + e.code + ')';
+      case 'invalid-email':
+        return 'صيغة البريد الإلكتروني غير صحيحة.';
+      case 'email-already-in-use':
+        return 'هذا البريد مسجل مسبقاً. جرّب تسجيل الدخول.';
+      case 'weak-password':
+        return 'كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.';
+      case 'invalid-credential':
+      case 'invalid-login-credentials':
+      case 'user-not-found':
+      case 'wrong-password':
+        return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+      case 'network-request-failed':
+        return 'تعذر الاتصال بالإنترنت. تحقق من الاتصال وحاول مجدداً.';
+      case 'too-many-requests':
+        return 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.';
+      default:
+        return 'تعذر إكمال العملية (' + e.code + '). ' + (e.message ?? '');
+    }
+  }
+
   Future<void> submit() async {
+    final mail = email.text.trim();
+    if (mail.isEmpty || password.text.isEmpty) {
+      setState(() => error = 'أدخل البريد الإلكتروني وكلمة المرور أولاً.');
+      return;
+    }
+    if (register && password.text.length < 6) {
+      setState(() => error = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
+      return;
+    }
     setState(() { busy = true; error = null; });
     try {
       if (register) {
-        await FirebaseAuth.instance.createUserWithEmailAndPassword(email: email.text.trim(), password: password.text);
+        final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: mail,
+          password: password.text,
+        );
+        final user = credential.user;
+        if (user != null) {
+          await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+            'uid': user.uid,
+            'email': user.email,
+            'points': 0,
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+        }
       } else {
-        await FirebaseAuth.instance.signInWithEmailAndPassword(email: email.text.trim(), password: password.text);
+        await FirebaseAuth.instance.signInWithEmailAndPassword(email: mail, password: password.text);
       }
     } on FirebaseAuthException catch (e) {
-      setState(() => error = e.message ?? 'تعذر إكمال العملية');
+      if (mounted) setState(() => error = authError(e));
+    } on FirebaseException catch (e) {
+      if (mounted) setState(() => error = 'تم إنشاء الحساب، لكن تعذر تجهيز ملف المستخدم في قاعدة البيانات (' + e.code + ').');
+    } catch (_) {
+      if (mounted) setState(() => error = 'حدث خطأ غير متوقع. تحقق من الإنترنت وحاول مجدداً.');
     } finally {
       if (mounted) setState(() => busy = false);
     }
