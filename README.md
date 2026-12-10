@@ -15,7 +15,7 @@ Flutter + Firebase Authentication + Cloud Firestore + Cloud Functions.
 - قواعد Firestore تمنع تعديل الأرصدة والطلبات من الهاتف.
 
 ## الإعداد
-1. أنشئ مشروع Firebase وأضف تطبيق Android بمعرّف الحزمة com.frad.app.
+1. أنشئ مشروع Firebase وأضف تطبيق Android بمعرّف الحزمة com.frad.frad.
 2. فعّل Email/Password وأنشئ Firestore.
 3. ثبّت FlutterFire CLI وشغّل flutterfire configure لاستبدال lib/firebase_options.dart.
 4. شغّل flutter pub get.
