@@ -12,7 +12,7 @@ function uidOf(request) {
 exports.claimDailyBonus = onCall(async (request) => {
   const uid = uidOf(request);
   const ref = db.collection('users').doc(uid);
-  const today = new Date().toISOString().slice(0, 10);
+  // Use Iraq local calendar date so the daily reward resets at midnight in Baghdad.\n  const today = new Intl.DateTimeFormat('en-CA', {\n    timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit'\n  }).format(new Date());
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const data = snap.exists ? snap.data() : {};
