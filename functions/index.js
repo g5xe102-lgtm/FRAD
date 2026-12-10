@@ -74,15 +74,17 @@ exports.adminUpdateRedemption = onCall(async (request) => {
     if (!snap.exists) throw new HttpsError('not-found', 'الطلب غير موجود.');
     const data = snap.data();
     if (['fulfilled', 'rejected'].includes(data.status)) throw new HttpsError('failed-precondition', 'الطلب مغلق.');
-    tx.update(ref, { status, carrier: carrier || data.carrier || null, reviewedAt: FieldValue.serverTimestamp() });
+    let userRef = null;
+    let userSnap = null;
     if (status === 'rejected') {
-      const userRef = db.collection('users').doc(data.uid);
-      const userSnap = await tx.get(userRef);
-      if (userSnap.exists) {
-        tx.update(userRef, { points: (Number(userSnap.data().points) || 0) + data.points });
-        const refund = db.collection('pointTransactions').doc();
-        tx.create(refund, { uid: data.uid, amount: data.points, type: 'redemption_refund', redemptionId: id, createdAt: FieldValue.serverTimestamp() });
-      }
+      userRef = db.collection('users').doc(data.uid);
+      userSnap = await tx.get(userRef);
+    }
+    tx.update(ref, { status, carrier: carrier || data.carrier || null, reviewedAt: FieldValue.serverTimestamp() });
+    if (status === 'rejected' && userSnap && userSnap.exists) {
+      tx.update(userRef, { points: (Number(userSnap.data().points) || 0) + data.points });
+      const refund = db.collection('pointTransactions').doc();
+      tx.create(refund, { uid: data.uid, amount: data.points, type: 'redemption_refund', redemptionId: id, createdAt: FieldValue.serverTimestamp() });
     }
   });
   return { success: true };
