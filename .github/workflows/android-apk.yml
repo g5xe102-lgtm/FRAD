@@ -14,12 +14,40 @@ jobs:
           channel: stable
       - name: Generate Android platform files
         run: flutter create . --platforms=android --org com.frad --project-name frad
-      - name: Install Firebase options
-        env:
-          FIREBASE_OPTIONS_DART_B64: ${{ secrets.FIREBASE_OPTIONS_DART_B64 }}
+      - name: Configure Google Services Gradle plugin
         run: |
-          test -n "$FIREBASE_OPTIONS_DART_B64" || (echo "Add FIREBASE_OPTIONS_DART_B64 GitHub secret first" && exit 1)
-          echo "$FIREBASE_OPTIONS_DART_B64" | base64 --decode > lib/firebase_options.dart
+          python3 - <<'PY'
+          from pathlib import Path
+
+          settings = Path("android/settings.gradle")
+          if not settings.exists():
+              settings = Path("android/settings.gradle.kts")
+          app = Path("android/app/build.gradle")
+          if not app.exists():
+              app = Path("android/app/build.gradle.kts")
+
+          if not settings.exists() or not app.exists():
+              raise SystemExit("Flutter did not generate the expected Android Gradle files.")
+
+          settings_text = settings.read_text()
+          app_text = app.read_text()
+
+          if "com.google.gms.google-services" not in settings_text:
+              declaration = ('    id("com.google.gms.google-services") version "4.4.2" apply false\\n'
+                             if settings.suffix == ".kts" else
+                             '    id "com.google.gms.google-services" version "4.4.2" apply false\\n')
+              settings_text = settings_text.replace("plugins {\\n", "plugins {\\n" + declaration, 1)
+
+          if "com.google.gms.google-services" not in app_text:
+              application = ('    id("com.google.gms.google-services")\\n'
+                             if app.suffix == ".kts" else
+                             '    id "com.google.gms.google-services"\\n')
+              app_text = app_text.replace("plugins {\\n", "plugins {\\n" + application, 1)
+
+          settings.write_text(settings_text)
+          app.write_text(app_text)
+          PY
+          test -f android/app/google-services.json
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
